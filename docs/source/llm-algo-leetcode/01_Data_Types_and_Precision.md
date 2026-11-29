@@ -1,4 +1,4 @@
-# 大模型的数据格式与混合精度
+# 大模型数值格式与混合精度
 
 ## 内容概览
 
@@ -261,38 +261,80 @@ $$
 
 ```python
 def ieee_binary_float_info(exponent_bits, fraction_bits):
-    """按 IEEE 754 二进制浮点规则计算有限范围与机器精度。"""
+    """按 IEEE 754 二进制浮点规则计算有限范围与机器精度。
+
+    参数:
+        exponent_bits: 指数位宽 e（指数占多少个二进制位）
+        fraction_bits: 尾数位宽 f（小数部分占多少个二进制位）
+
+    IEEE 754 单精度类格式的位结构（不含符号位，符号位单独 1 位）:
+        符号位 1 位 | 指数 e 位 | 尾数 f 位
+    数值可理解为: (-1)^符号 × 有效尾数 × 2^指数
+    """
+    # 位宽合法性校验：指数至少 2 位才能编码偏移，尾数至少 1 位
     if exponent_bits < 2 or fraction_bits < 1:
         raise ValueError('exponent_bits 至少为 2，fraction_bits 至少为 1')
 
+    # 偏移量 bias：指数用"无符号整数 + 偏移"的方式编码正负指数。
+    # 例如 fp32: e=8, bias=127；指数字段 127 代表真实指数 0。
     bias = 2 ** (exponent_bits - 1) - 1
+
+    # 最大"指数字段"值（编码后的无符号整数）。
+    # e 位共有 2^e 种编码，全 1（=2^e-1）被保留给 Inf/NaN，
+    # 因此有限数能用的最大字段值是 2^e-2。
     max_exponent_field = 2 ** exponent_bits - 2
+
+    # 最大"尾数字段"值：f 位全为 1 时的整数值，等于 2^f-1。
+    # 这里只是给出字段上限；真正参与数值计算的是下面的有效尾数。
     max_fraction_field = 2 ** fraction_bits - 1
 
+    # 最大正有限数 max_finite：
+    #   指数取最大有限指数：真实指数 = 最大字段值 - bias
+    #   尾数取全 1：正规数隐含前导 1，有效尾数 = 1.111...(f 个 1)
+    #             = 1 + (1 - 2^-f) = 2 - 2^-f
+    #   两者相乘即得到不溢出到 Inf 的最大普通浮点数。
     max_finite = (2 - 2 ** (-fraction_bits)) * 2 ** (max_exponent_field - bias)
 
     return {
+        # 指数偏移量
         'bias': bias,
+        # 有限数可用的最大指数字段（编码值）
         'max_exponent_field': max_exponent_field,
+        # 最大尾数字段（全 1 的整数值）
         'max_fraction_field': max_fraction_field,
+        # 最大正有限数（超过它就会被舍入成 Inf）
         'max_finite': max_finite,
+        # 最小正规数（normal）：指数字段取最小非零值 1，真实指数 = 1 - bias。
+        # 正规数带有隐含前导 1。
         'min_normal': 2.0 ** (1 - bias),
+        # 最小非规格化数（subnormal）：指数字段为 0 时隐含前导 1 消失，
+        # 尾数最低位对应 2^-f，因此比最小正规数再小 2^f 倍，用于平滑下溢。
         'min_subnormal': 2.0 ** (1 - bias - fraction_bits),
+        # 机器精度 eps：在 1 附近，相邻两个可表示浮点数的间距（1 ulp），
+        # 等于 2^-f；尾数越少，1 附近的间隔越大、精度越低。
         'eps_near_one': 2.0 ** (-fraction_bits),
     }
 
 
-formats = {
-    'fp16': (5, 10),
-    'bf16': (8, 7),
-    'fp32': (8, 23),
-}
-for name, (exponent_bits, fraction_bits) in formats.items():
-    print(name, ieee_binary_float_info(exponent_bits, fraction_bits))
+if __name__ == '__main__':
+    # 三种常见格式：(指数位 e, 尾数位 f)
+    formats = {
+        'fp16': (5, 10),   # 半精度：范围小、精度中等
+        'bf16': (8, 7),    # bf16：范围同 fp32，但尾数少、精度低
+        'fp32': (8, 23),   # 单精度：范围与精度平衡
+    }
+    for name, (exponent_bits, fraction_bits) in formats.items():
+        print(name, ieee_binary_float_info(exponent_bits, fraction_bits))
 
-assert ieee_binary_float_info(5, 10)['max_finite'] == 65504
-assert ieee_binary_float_info(5, 10)['eps_near_one'] == 2 ** -10
-assert ieee_binary_float_info(8, 7)['eps_near_one'] == 2 ** -7
+    # 断言校验：确认公式与位宽对应关系正确
+    # fp16 最大有限数应为 65504
+    assert ieee_binary_float_info(5, 10)['max_finite'] == 65504
+    # fp16 机器精度为 2^-10
+    assert ieee_binary_float_info(5, 10)['eps_near_one'] == 2 ** -10
+    # bf16 机器精度为 2^-7
+    assert ieee_binary_float_info(8, 7)['eps_near_one'] == 2 ** -7
+    print('all assertions passed')
+
 ```
 
 ```text
@@ -316,6 +358,7 @@ fp32 {'bias': 127, 'max_exponent_field': 254, 'max_fraction_field': 8388607, 'ma
 ```python
 import torch
 
+# 支持的浮点 dtype 映射：统一用字符串名称作为对外接口，内部转成 torch 常量
 TORCH_FLOAT_DTYPES = {
     'fp32': torch.float32,
     'fp16': torch.float16,
@@ -324,51 +367,81 @@ TORCH_FLOAT_DTYPES = {
 
 
 def cast_error_report(values, dtype_name):
-    """转换有限 FP32 输入；仅统计有限结果误差。"""
+    """转换有限 FP32 输入；仅统计有限结果误差。
+
+    流程:
+        1. 先把输入建成 FP32 张量作为"源真值"；
+        2. 检查源数据全部有限（不允许含 Inf/NaN）；
+        3. 转成目标低精度 dtype，再转回 FP32，以便在同一精度下比较误差；
+        4. 用 torch.finfo 读取该格式的最大有限值 max 和机器精度 eps；
+        5. 用 isfinite 区分"未溢出"和"溢出"的元素，误差只在有限元素上统计。
+
+    参数:
+        values: 可被 torch.tensor 接受的数值序列，须为有限 FP32 数值
+        dtype_name: 'fp32' / 'fp16' / 'bf16'
+
+    返回:
+        dict，含格式范围、精度、有限/溢出计数、最大绝对误差以及转回 FP32 后的取值
+    """
+    # 只放行已登记的浮点 dtype，其它（如 int8）直接报错
     if dtype_name not in TORCH_FLOAT_DTYPES:
         raise ValueError(f'unsupported float dtype: {dtype_name}')
 
+    # 以 FP32 作为原始真值基准，保证后续比较精度一致
     source = torch.tensor(values, dtype=torch.float32)
+    # 输入必须全部有限；含 Inf/NaN 时不纳入误差统计
     if not torch.isfinite(source).all():
         raise ValueError('输入须为有限的 FP32 数值')
 
     target_dtype = TORCH_FLOAT_DTYPES[dtype_name]
+    # 第一次转换：压到目标低精度（可能发生舍入，也可能溢出成 Inf）
     converted = source.to(target_dtype)
+    # 第二次转换：从低精度再回到 FP32，得到"低精度表示后能还原出的最接近值"
     restored = converted.to(torch.float32)
+    # finfo 提供该浮点格式的元信息：max=最大有限值，eps=1 附近的机器精度
     info = torch.finfo(target_dtype)
 
+    # 有限掩码：转换后仍是普通有限数的元素；为 False 即溢出成 Inf（或变成 NaN）
     finite_mask = torch.isfinite(converted)
     finite_count = int(finite_mask.sum().item())
+    # 仅在未溢出的元素上计算绝对误差：还原值 - 原始值，取绝对值
     finite_errors = (restored[finite_mask] - source[finite_mask]).abs()
 
     return {
         'dtype': dtype_name,
-        'max_finite': info.max,
-        'eps_near_one': info.eps,
-        'finite_count': finite_count,
-        'overflow_count': source.numel() - finite_count,
-        'total_count': source.numel(),
+        'max_finite': info.max,          # 该格式最大有限值
+        'eps_near_one': info.eps,        # 该格式机器精度（1 ulp）
+        'finite_count': finite_count,    # 未溢出（有限）元素个数
+        'overflow_count': source.numel() - finite_count,  # 溢出元素个数
+        'total_count': source.numel(),  # 元素总数
+        # 有限元素中的最大绝对误差；若全部溢出则没有可比较对象，置 None
         'max_abs_error': float(finite_errors.max().item()) if finite_count else None,
-        'restored': restored.tolist(),
+        'restored': restored.tolist(),   # 转回 FP32 后的实际取值，便于逐个数核对
     }
 
 
 def test_cast_error_report():
     """验证同为 16-bit 时，FP16 与 BF16 的范围—精度取舍。"""
+    # 探针取值：1.0 / 1.001 考察 1 附近精度；60000、70000 考察上溢边界
     values = [1.0, 1.001, 60_000.0, 70_000.0]
     fp16 = cast_error_report(values, 'fp16')
     bf16 = cast_error_report(values, 'bf16')
 
+    # fp16 最大有限值 65504：60000 可表示，70000 溢出 → 3 个有限、1 个溢出
     assert fp16['finite_count'] == 3
     assert fp16['overflow_count'] == 1
 
+    # 全部溢出的极端情况：不应报误差，max_abs_error 应为 None
     all_overflow = cast_error_report([70_000.0], 'fp16')
     assert all_overflow['overflow_count'] == 1
     assert all_overflow['max_abs_error'] is None
 
+    # bf16 指数位与 fp32 相同，范围足够大，4 个值都不溢出
     assert bf16['finite_count'] == 4
+    # fp16 尾数更多（10 位），1 附近精度高于 bf16（7 位），故 eps 更小
     assert fp16['eps_near_one'] < bf16['eps_near_one']
 
+    # 非浮点 dtype（int8）必须抛出 ValueError；没抛则用断言失败提示
     try:
         cast_error_report(values, 'int8')
     except ValueError:
@@ -377,12 +450,15 @@ def test_cast_error_report():
         raise AssertionError('非浮点 dtype 必须报错')
 
 
+# 执行内置测试
 test_cast_error_report()
 
+# 演示：打印 fp16 / bf16 对同一组探针值的转换报告
 PROBE_VALUES = [1.0, 1.001, 60_000.0, 70_000.0]
 for dtype_name in ['fp16', 'bf16']:
     report = cast_error_report(PROBE_VALUES, dtype_name)
     print(dtype_name, '->', report)
+# 单独演示全部溢出时的报告形态（max_abs_error 为 None）
 print('全部溢出时：', cast_error_report([70_000.0], 'fp16'))
 ```
 

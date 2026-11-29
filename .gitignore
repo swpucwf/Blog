@@ -16,6 +16,8 @@ llm-algo-leetcode/
 docs/source/llm-algo-leetcode/*
 !docs/source/llm-algo-leetcode/README.md
 !docs/source/llm-algo-leetcode/01_Data_Types_and_Precision.md
+!docs/source/llm-algo-leetcode/02-*.md
+!docs/source/llm-algo-leetcode/03-*.md
 _img_upload/
 .tmp/
 data/
