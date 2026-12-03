@@ -89,6 +89,7 @@ export const SERIES: SeriesMeta[] = [
   { slug: '训练系统课程册', label: '训练系统课程册', icon: '🏋️', blurb: 'ai-infra-p5 数据与后训练课程按课次整理的实验笔记' },
   { slug: '系统性能课程册', label: '系统性能课程册', icon: '⏱️', blurb: 'ai-systems-perf-v2 性能工程课程按课次整理的实验笔记' },
   { slug: '平台工程课程册', label: '平台工程课程册', icon: '🛰️', blurb: 'ai-platform-eng 平台工程课程按课次整理的实验笔记' },
+  { slug: 'llm-algo-leetcode', label: 'LLM 算法笔记', icon: '🧮', blurb: '硬件、数学与系统 34 篇学习笔记：数值基础、显存与并行、编译器与算子、容错与 TCO' },
 ];
 
 /** 系列序号：按 SERIES 策展顺序 1..N，目录展示统一带序号。 */

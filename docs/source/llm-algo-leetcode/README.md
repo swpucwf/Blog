@@ -1,9 +1,40 @@
-# 大模型算法与性能基础
+# LLM 算法笔记
 
-大模型算法与性能相关的学习笔记。
+面向 LLM 算法与系统的学习笔记：从数据格式与容量推导，到显存、并行、编译器与算子优化，再到容错与 TCO。数值结论都以可复算的小例子给出（CPU-first 口径），图表只描述概念关系，不替代实测。
 
 ## 目录
 
-- [01｜大模型数值格式与混合精度](/source/llm-algo-leetcode/01_Data_Types_and_Precision)
-- [02｜大模型参数量与计算量估算](/source/llm-algo-leetcode/02-LLM%20Params%20and%20FLOPs%20%20大模型参数量与算力推导)
-- [03｜GPU 物理架构与内存层级](/source/llm-algo-leetcode/03-GPU%20Architecture%20and%20Memory%20%20GPU%20物理架构与内存层级)
+- [大模型的数据格式与混合精度](/source/llm-algo-leetcode/01-大模型的数据格式与混合精度)
+- [大模型参数量与算力推导](/source/llm-algo-leetcode/02-大模型参数量与算力推导)
+- [GPU 物理架构与内存层级](/source/llm-algo-leetcode/03-GPU-物理架构与内存层级)
+- [注意力机制变体与显存优化](/source/llm-algo-leetcode/04-注意力机制变体与显存优化)
+- [通信拓扑与分布式基石](/source/llm-algo-leetcode/05-通信拓扑与分布式基石)
+- [显存计算与 ZeRO 优化](/source/llm-algo-leetcode/06-显存计算与-ZeRO-优化)
+- [CPU 与 GPU 异构调度](/source/llm-algo-leetcode/07-CPU-与-GPU-异构调度)
+- [编程模型演进](/source/llm-algo-leetcode/08-编程模型演进)
+- [AI 编译器与计算图优化](/source/llm-algo-leetcode/09-AI-编译器与计算图优化)
+- [加速器选型与软件栈适配](/source/llm-algo-leetcode/10-加速器选型与软件栈适配)
+- [KV Cache 与显存增长](/source/llm-algo-leetcode/11-KV-Cache-与显存增长)
+- [Tensor Core 与混合精度](/source/llm-algo-leetcode/12-Tensor-Core-与混合精度)
+- [性能分析与瓶颈定位](/source/llm-algo-leetcode/13-性能分析与瓶颈定位)
+- [FlashAttention 显存模型](/source/llm-algo-leetcode/14-FlashAttention-显存模型)
+- [CUDA 执行模型](/source/llm-algo-leetcode/15-CUDA-执行模型)
+- [Warp、Block 与 Shared Memory 基础](/source/llm-algo-leetcode/16-Warp、Block-与-Shared-Memory-基础)
+- [CUDA Stream 与异步执行](/source/llm-algo-leetcode/17-CUDA-Stream-与异步执行)
+- [Triton Block 模型](/source/llm-algo-leetcode/18-Triton-Block-模型)
+- [算子融合导论](/source/llm-algo-leetcode/19-算子融合导论)
+- [NCCL 与 AllReduce 基础](/source/llm-algo-leetcode/20-NCCL-与-AllReduce-基础)
+- [量化理论与 INT4、INT8](/source/llm-algo-leetcode/21-量化理论与-INT4、INT8)
+- [MoE 模型参数量计算](/source/llm-algo-leetcode/22-MoE-模型参数量计算)
+- [Tensor Core 深度剖析](/source/llm-algo-leetcode/23-Tensor-Core-深度剖析)
+- [SRAM 优化技术](/source/llm-algo-leetcode/24-SRAM-优化技术)
+- [稀疏计算与稀疏注意力](/source/llm-algo-leetcode/25-稀疏计算与稀疏注意力)
+- [并行策略决策框架](/source/llm-algo-leetcode/26-并行策略决策框架)
+- [通信调度优化](/source/llm-algo-leetcode/27-通信调度优化)
+- [容错与检查点](/source/llm-algo-leetcode/28-容错与检查点)
+- [CUDA Stream 高级调度](/source/llm-algo-leetcode/29-CUDA-Stream-高级调度)
+- [动态 Shape 处理](/source/llm-algo-leetcode/30-动态-Shape-处理)
+- [GPU 虚拟化与 MIG](/source/llm-algo-leetcode/31-GPU-虚拟化与-MIG)
+- [编译阶段与目标计划](/source/llm-algo-leetcode/32-编译阶段与目标计划)
+- [算力评估与 TCO 模型](/source/llm-algo-leetcode/33-算力评估与-TCO-模型)
+- [异构加速器与运行时约束](/source/llm-algo-leetcode/34-异构加速器与运行时约束)
