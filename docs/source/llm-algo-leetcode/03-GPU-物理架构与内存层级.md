@@ -25,7 +25,7 @@ GPU上的模型计算同时受计算吞吐、显存带宽和容量约束。流�
 
 **关键词：** 流式多处理器、内存层次、算术强度、工作集
 
-![概念关系图](https://raw.gitcode.com/weixin_42917352/image-host/raw/main/images/llm-algo-03_gpu_architecture_memory_map.svg)
+![概念关系图](https://raw.gitcode.com/weixin_42917352/image-host/blobs/21b0fcf48b25c4bc9d26ffaaebccb7c7c86bbb13/images/llm-algo-03_gpu_architecture_memory_map.svg)
 
 ---
 ## 3. 前置阅读
@@ -202,7 +202,7 @@ HBM和GDDR是两类显存技术；SRAM是常用于片上缓存和共享存储的
 | L2缓存 | 缓冲多个SM对全局数据的访问 | 不同线程块能否复用相同数据 | 命中不足时反复访问显存 |
 | 全局显存 | 保存权重、激活和中间结果 | 搬运字节、有效带宽与容量 | 数据供给过慢或工作集装不下 |
 
-![GPU 内存层级职责图](https://raw.gitcode.com/weixin_42917352/image-host/raw/main/images/llm-algo-03_memory_hierarchy_responsibility.svg)
+![GPU 内存层级职责图](https://raw.gitcode.com/weixin_42917352/image-host/blobs/907b1cde189f655d8f14a85dc9314100381dab2b/images/llm-algo-03_memory_hierarchy_responsibility.svg)
 
 
 ### Q3 机制计算器：比较计算与带宽两类上界
