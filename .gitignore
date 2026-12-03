@@ -13,7 +13,6 @@ fun-rec-master/
 llm-algo-leetcode/
 # docs/source 下仅放行已整理并发布的笔记，其余本地源码仍忽略
 !docs/source/llm-algo-leetcode/
-docs/source/llm-algo-leetcode/*
 !docs/source/llm-algo-leetcode/README.md
 !docs/source/llm-algo-leetcode/01_Data_Types_and_Precision.md
 !docs/source/llm-algo-leetcode/02-*.md
